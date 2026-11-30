@@ -3,10 +3,10 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{margin:0;background:#d8e2f2;color:var(--ink);font:16px/1.6 Arial,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Arial,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
 button,textarea{font:inherit}button,a,summary{touch-action:manipulation}button,summary{cursor:pointer}
 button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #cf6500;outline-offset:4px}
-.shell{max-width:1180px;margin:28px auto;background:#fff;padding:0 40px}
+.shell{width:100%;margin:0;background:#fff;padding:0 clamp(24px,4vw,96px)}
 header{display:flex;align-items:center;gap:24px;min-height:90px}
 .brand{color:var(--blue);text-decoration:none;font-size:25px;font-weight:900;letter-spacing:-1.2px}.brand img{display:none}
 .header-note{font-size:13px;color:var(--muted)}
@@ -15,11 +15,11 @@ main{padding-bottom:60px;min-height:70vh}
 nav{display:flex;gap:15px;align-items:center;color:var(--muted);font-size:13px;margin:0 0 22px}
 nav b{font-weight:400;margin-right:6px}nav i{height:1px;background:var(--line);width:25px}nav .active{color:var(--blue);font-weight:700}
 #input-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:28px}
-.intro{grid-column:1/-1;position:relative;overflow:hidden;isolation:isolate;background:var(--blue);color:white;min-height:460px;padding:40px 42px}
+.intro{grid-column:1/-1;position:relative;overflow:hidden;isolation:isolate;background:var(--blue);color:white;min-height:460px;padding:clamp(32px,3vw,64px) clamp(28px,3vw,64px)}
 .eyebrow{font-size:13px;margin:0 0 18px;color:var(--blue);font-weight:600}
 .intro .eyebrow{color:#dce7ff;position:relative;z-index:2}
 h1,h2,h3,p{margin-top:0}
-.display-title{font-size:clamp(48px,6vw,82px);line-height:1.04;font-weight:500;letter-spacing:-3px;margin:0 0 23px;position:relative;z-index:2}
+.display-title{font-size:clamp(48px,6vw,112px);line-height:1.04;font-weight:500;letter-spacing:-3px;margin:0 0 23px;position:relative;z-index:2}
 .display-title em{font-style:normal;color:#d1e3ff}
 .lead{font-size:17px;line-height:1.65;color:var(--muted);max-width:590px}
 .intro .lead{color:#e4edff;position:relative;z-index:2}
