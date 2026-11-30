@@ -1,6 +1,7 @@
 """GigaChat transport with cached OAuth and verified TLS."""
 
 import json
+import logging
 import ssl
 import time
 import uuid
@@ -54,6 +55,7 @@ class GigaChatClient:
                                {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.token}, deadline)
             choice = result['choices'][0]
             if choice.get('finish_reason') != 'stop':
+                logging.warning('GigaChat response did not complete: %s', choice.get('finish_reason') if choice.get('finish_reason') in ('length', 'blacklist', 'function_call') else 'unknown')
                 raise ValueError('Incomplete response')
             return json.loads(choice['message']['content'])
         except urllib.error.HTTPError as error:

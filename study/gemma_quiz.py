@@ -1,6 +1,7 @@
 """Generate and independently verify a batch using a local Gemma model."""
 
 import json
+import logging
 import re
 import secrets
 import time
@@ -107,12 +108,14 @@ def generate_verified(model, text, *, transport=None):
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     send_json = transport or request_json
     sentences = [sentence.strip() for sentence in re.split(r"(?<=[.!?])\s+|\n+", text) if sentence.strip()]
+    stage = 'generation'
+    candidates = []
     try:
         response = send_json(
             client, model, GENERATE, dict(enumerate(sentences, 1)),
             GENERATION_SCHEMA, deadline, 1700,
         )
-        candidates = []
+        stage = 'candidate_validation'
         seen = set()
         for row in response["questions"][:BATCH]:
             source = row["s"]
@@ -144,6 +147,7 @@ def generate_verified(model, text, *, transport=None):
             candidates.append(candidate)
         if len(candidates) < 5:
             raise ValueError("Not enough valid candidates")
+        stage = 'verification'
         check_schema = {
             "type": "object",
             "properties": {"checks": {
@@ -180,5 +184,6 @@ def generate_verified(model, text, *, transport=None):
         return checked[:5]
     except OSError:
         raise UserError("Gemma не ответила вовремя или Ollama недоступна. Попробуй ещё раз.") from None
-    except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
+        logging.warning('Quiz rejected: stage=%s exception=%s candidates=%d', stage, type(error).__name__, len(candidates))
         raise UserError("Модель не подготовила пять вопросов, прошедших проверку. Текст остался в поле — можно повторить создание теста.") from None
