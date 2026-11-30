@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "correct": {
+      "type": "boolean"
+    },
+    "score": {
+      "type": "number"
+    },
+    "feedback": {
+      "type": "string"
+    },
+    "missing_points": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "correct",
+    "score",
+    "feedback",
+    "missing_points"
+  ],
+  "additionalProperties": false
+}

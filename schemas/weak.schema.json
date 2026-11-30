@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "weak_topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "mistake": {
+            "type": "string"
+          },
+          "fragment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "mistake",
+          "fragment"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "weak_topics"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,89 @@
+{
+  "type": "object",
+  "properties": {
+    "questions": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "multiple_choice"
+                ]
+              },
+              "topic": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "correct_answer": {
+                "type": "integer"
+              },
+              "explanation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "topic",
+              "question",
+              "options",
+              "correct_answer",
+              "explanation"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "open"
+                ]
+              },
+              "topic": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "reference_answer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "topic",
+              "question",
+              "reference_answer"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "questions"
+  ],
+  "additionalProperties": false
+}

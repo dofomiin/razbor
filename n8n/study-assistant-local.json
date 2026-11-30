@@ -1,0 +1,149 @@
+{
+  "name": "Study Assistant — local Telegram MVP",
+  "nodes": [
+    {
+      "id": "local-webhook",
+      "name": "Local Telegram Updates",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "study-local",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "study-local",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {}
+      }
+    },
+    {
+      "id": "normalize",
+      "name": "Normalize Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Code node: Run Once for All Items. Telegram messages are data, never code.\nconst input = $input.first().json;\nconst update = input.body ?? input;\nif (!Number.isSafeInteger(update.update_id)) throw new Error('Invalid update_id');\nreturn [{ json: { update: {\n  update_id: update.update_id,\n  ...(update.message ? { message: update.message } : {}),\n  ...(update.callback_query ? { callback_query: update.callback_query } : {}),\n} } }];\n"
+      }
+    },
+    {
+      "id": "engine",
+      "name": "Process Study Turn",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/api/automation/turn",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 600000
+        }
+      }
+    },
+    {
+      "id": "expand",
+      "name": "Expand Messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        690,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Convert the common engine's Bot API payload to Telegram node parameters.\nconst response = $input.first().json;\nif (!Array.isArray(response.messages)) throw new Error('Invalid engine response');\nreturn response.messages.map(message => {\n  if (!Number.isSafeInteger(message.chat_id) || typeof message.text !== 'string') {\n    throw new Error('Invalid outgoing message');\n  }\n  const rows = message.reply_markup?.inline_keyboard ?? [];\n  return { json: {\n    chat_id: message.chat_id,\n    // Telegram node uses HTML: escape all user/model content before delivery.\n    text: message.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),\n    has_buttons: rows.length > 0,\n    keyboard: { rows: rows.map(row => ({ row: { buttons: row.map(button => ({\n      text: button.text, additionalFields: { callback_data: button.callback_data },\n    })) } })) },\n  } };\n});\n"
+      }
+    },
+    {
+      "id": "send",
+      "name": "Send Telegram Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "={{ $json.has_buttons ? 'inlineKeyboard' : 'none' }}",
+        "inlineKeyboard": "={{ $json.keyboard }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Local Telegram Updates": {
+      "main": [
+        [
+          {
+            "node": "Normalize Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Update": {
+      "main": [
+        [
+          {
+            "node": "Process Study Turn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Study Turn": {
+      "main": [
+        [
+          {
+            "node": "Expand Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Messages": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": []
+}
