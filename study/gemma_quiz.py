@@ -100,14 +100,15 @@ def request_json(client, model, system, data, schema, deadline, tokens):
     return json.loads(result["message"]["content"])
 
 
-def generate_verified(model, text):
+def generate_verified(model, text, *, transport=None):
     from .mobile import folded, validate_question
 
     deadline = time.monotonic() + TIME_BUDGET
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    send_json = transport or request_json
     sentences = [sentence.strip() for sentence in re.split(r"(?<=[.!?])\s+|\n+", text) if sentence.strip()]
     try:
-        response = request_json(
+        response = send_json(
             client, model, GENERATE, dict(enumerate(sentences, 1)),
             GENERATION_SCHEMA, deadline, 1700,
         )
@@ -158,7 +159,7 @@ def generate_verified(model, text):
             }},
             "required": ["checks"], "additionalProperties": False,
         }
-        verdicts = request_json(
+        verdicts = send_json(
             client, model, VERIFY,
             {"text": text, "questions": [
                 {"id": i, "question": q["question"], "options": dict(zip("ABCD", q["options"]))}

@@ -1,4 +1,4 @@
-"""Mobile localhost server. Ephemeral sessions, five questions, one model call."""
+"""Mobile study service with ephemeral sessions and verified questions."""
 import hashlib
 import hmac
 import json
@@ -28,9 +28,13 @@ def load_env():
 load_env()
 cookie_key = secrets.token_hex(32)
 mode = os.getenv("RAZBOR_MODE", "rules").strip().lower()
+public_origin = os.getenv("PUBLIC_ORIGIN", os.getenv("RENDER_EXTERNAL_URL", "")).rstrip("/")
+public_host = urlsplit(public_origin).netloc
+if public_origin and (urlsplit(public_origin).scheme != "https" or not public_host or urlsplit(public_origin).path):
+    raise RuntimeError("PUBLIC_ORIGIN must be an HTTPS origin without a path")
 sessions = Sessions(Generator(
-    key=os.getenv("OPENAI_API_KEY", "") if mode == "openai" else "",
-    model=os.getenv("OLLAMA_MODEL", "gemma4:e2b") if mode == "ollama" else os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+    key=os.getenv("GIGACHAT_AUTH_KEY", "") if mode == "gigachat" else os.getenv("OPENAI_API_KEY", "") if mode == "openai" else "",
+    model=os.getenv("GIGACHAT_MODEL", "GigaChat-2") if mode == "gigachat" else os.getenv("OLLAMA_MODEL", "gemma4:e2b") if mode == "ollama" else os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
     mode=mode,
 ))
 rates = defaultdict(deque)
@@ -38,6 +42,10 @@ rate_lock = __import__("threading").Lock()
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "StudyLocal"
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(65)
 
     def log_message(self, format, *args):
         # Do not log materials, credentials, callback data, or cookies.
@@ -58,6 +66,8 @@ class Handler(BaseHTTPRequestHandler):
             sid = secrets.token_hex(16)
             signature = hmac.new(cookie_key.encode(), sid.encode(), hashlib.sha256).hexdigest()
             self.session_cookie = f"razbor_mobile={sid}.{signature}; Path=/; HttpOnly; SameSite=Strict"
+            if public_origin:
+                self.session_cookie += "; Secure"
         return "browser:" + sid
 
     def send(self, status, data, content_type="application/json; charset=utf-8"):
@@ -78,17 +88,17 @@ class Handler(BaseHTTPRequestHandler):
     def valid_host(self):
         host = self.headers.get("Host", "")
         port = self.server.server_address[1]
-        return host in (f"localhost:{port}", f"127.0.0.1:{port}")
+        return host in (f"localhost:{port}", f"127.0.0.1:{port}") or bool(public_host and host == public_host)
 
     def do_GET(self):
         if not self.valid_host():
             return self.send(403, {"error": "Недопустимый адрес."})
-        identity = self.identity()
         path = urlsplit(self.path).path
-        if path == "/api/session":
-            return self.send(200, sessions.view(identity))
         if path == "/api/health":
             return self.send(200, {"ok": True, "product": "mobile-five-question-mvp", "mode": sessions.generator.mode})
+        identity = self.identity()
+        if path == "/api/session":
+            return self.send(200, sessions.view(identity))
         files = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "application/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"), "/favicon.svg": ("favicon.svg", "image/svg+xml"), "/study-orbit.svg": ("study-orbit.svg", "image/svg+xml")}
         if path in files:
             name, mime = files[path]
@@ -106,8 +116,9 @@ class Handler(BaseHTTPRequestHandler):
         raw_body = self.rfile.read(size)
         if not self.valid_host():
             return self.send(403, {"error": "Недопустимый адрес."})
-        if self.headers.get("Origin") != "http://" + self.headers.get("Host", ""):
-            return self.send(403, {"error": "Запрос разрешён только из локального сайта."})
+        expected_origin = public_origin or "http://" + self.headers.get("Host", "")
+        if self.headers.get("Origin") != expected_origin:
+            return self.send(403, {"error": "Запрос разрешён только с сайта «Разбор»."})
         identity = self.identity()
         try:
             size = int(self.headers.get("Content-Length", "0"))
@@ -160,9 +171,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500, {"error": "Не удалось обработать запрос. Обнови страницу для восстановления сессии."})
 
 if __name__ == "__main__":
-    host = os.getenv("HOST", "127.0.0.1")
-    if host != "127.0.0.1":
-        raise SystemExit("Local MVP: HOST must be 127.0.0.1")
+    host = os.getenv("HOST", "0.0.0.0" if os.getenv("RENDER") else "127.0.0.1")
+    if host != "127.0.0.1" and not public_origin:
+        raise SystemExit("Public binding requires PUBLIC_ORIGIN or RENDER_EXTERNAL_URL")
     server = ThreadingHTTPServer((host, int(os.getenv("PORT", "8765"))), Handler)
     server.daemon_threads = True
     stop_cleanup = threading.Event()

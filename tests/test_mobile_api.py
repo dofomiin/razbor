@@ -7,6 +7,7 @@ import urllib.request
 from http.cookiejar import CookieJar
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 from study.mobile import Sessions,Generator
 
 class APITests(unittest.TestCase):
@@ -42,5 +43,16 @@ class APITests(unittest.TestCase):
         self.assertEqual(self.req('/api/turn',{'text':'/start'})[0],404)
         self.assertEqual(self.req('/api/quiz',{'file':{'name':'x.pdf'}})[0],400)
         self.assertEqual(self.req('/api/quiz',{'text':'short'})[0],400)
+
+    def test_public_https_origin_and_secure_cookie(self):
+        with patch.object(self.app, 'public_origin', 'https://razbor-test.onrender.com'), patch.object(self.app, 'public_host', 'razbor-test.onrender.com'):
+            headers={'Host':'razbor-test.onrender.com','Origin':'https://razbor-test.onrender.com'}
+            code,_,response=self.req('/api/session',headers=headers)
+            self.assertEqual(code,200)
+            self.assertIn('Secure',response['Set-Cookie'])
+            self.assertEqual(self.req('/api/quiz',{'sample':True},headers)[0],200)
+            self.assertEqual(self.req('/api/quiz',{'sample':True},{**headers,'Origin':'https://other.invalid'})[0],403)
+            self.assertEqual(self.req('/api/quiz',{'sample':True},{**headers,'Host':'other.invalid'})[0],403)
+            self.assertEqual(self.req('/api/health',headers=headers)[0],200)
 
 if __name__=='__main__':unittest.main()
