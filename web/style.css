@@ -132,6 +132,7 @@ nav i{width:20px}
 .step-art{transition:transform .25s}
 @media(max-width:700px){
 nav{gap:7px}nav>span{padding:5px 8px}nav i{width:12px}
+.hero-link>span,.form-heading>span,.primary>span,.secondary>span{display:none}
 .how-cards article{padding:24px 24px 24px 112px;min-height:160px}
 .step-art{position:absolute;left:15px;top:27px;transform:scale(.73);transform-origin:top left;width:105px;margin:0}
 .how-cards h3{font-size:21px}
